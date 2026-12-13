@@ -26,7 +26,8 @@
     { t: '阶段一 · 键位入门', ids: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'] },
     { t: '阶段二 · 零声母', ids: ['z1'] },
     { t: '阶段三 · 真实输入', ids: ['d1', 'd2', 'd3'] },
-    { t: '阶段四 · 限时测试', ids: ['test'] }
+    { t: '阶段四 · 长文连贯', ids: ['d4', 'd5', 'd6'] },
+    { t: '阶段五 · 限时测试', ids: ['test'] }
   ];
   function passedCount() { return Object.keys(S.passed).length; }
   function unlocked(id) {
@@ -184,6 +185,7 @@
       idx: 0, pos: 0,
       correctKeys: 0, errors: 0, totalKeys: 0,
       combo: 0, maxCombo: 0, charCount: 0,
+      flow: !!lv.flow, raw: lv.raw || null, spans: null, lastIdx: null,
       startedAt: null, endAt: null, wrongKeys: {},
       timeLeft: isTest ? 60 : 0, done: false, locked: false
     };
@@ -225,11 +227,12 @@
       '</div>' +
       '<div class="p-bar"><i id="pg"></i></div>' +
       '<div class="p-stats">' + stats + '</div>' +
-      '<div class="p-stage">' +
+      '<div class="p-stage' + (P.flow ? ' flow' : '') + '">' +
+      (P.flow ? '<div class="passage" id="passage"></div>' : '') +
       '<div class="py" id="py"></div>' +
-      '<div class="char" id="char"></div>' +
+      (P.flow ? '' : '<div class="char" id="char"></div>') +
       '<div class="slots"><div class="slot" id="s0"></div><div class="slot" id="s1"></div></div>' +
-      '<div class="upcoming" id="upc"></div>' +
+      (P.flow ? '' : '<div class="upcoming" id="upc"></div>') +
       '<div class="tip" id="tip">' + h(P.desc) + '</div>' +
       '</div>' + keyboardHTML() + '</div>';
 
@@ -240,8 +243,10 @@
       py: document.getElementById('py'), char: document.getElementById('char'),
       s0: document.getElementById('s0'), s1: document.getElementById('s1'),
       upc: document.getElementById('upc'), tip: document.getElementById('tip'),
+      passage: document.getElementById('passage'),
       kb: document.getElementById('kb')
     };
+    if (P.flow) buildPassage();
 
     document.getElementById('quit').addEventListener('click', function () {
       if (P.startedAt && !P.done) { if (!confirm('退出这一关？本轮成绩不会保存。')) return; }
@@ -263,18 +268,67 @@
 
   function curUnit() { return P.items[P.idx]; }
 
+  // 把整段原文铺成带索引的文本流：汉字 span 按 unit 顺序编号，标点原样显示
+  function buildPassage() {
+    var box = P.el.passage; if (!box) return;
+    var spans = [], ui = 0, html = '';
+    var raw = P.raw || [];
+    for (var si = 0; si < raw.length; si++) {
+      var line = raw[si];
+      for (var ci = 0; ci < line.length; ci++) {
+        var ch = line[ci];
+        if (/[\u4e00-\u9fa5]/.test(ch)) {
+          html += '<span class="c" data-i="' + ui + '">' + h(ch) + '</span>';
+          ui++;
+        } else {
+          html += '<span class="punct">' + h(ch) + '</span>';
+        }
+      }
+      if (si < raw.length - 1) html += '<span class="gap"> </span>';
+    }
+    box.innerHTML = html;
+    var all = box.querySelectorAll('.c');
+    for (var i = 0; i < all.length; i++) spans[i] = all[i];
+    P.spans = spans;
+    P.lastIdx = null;
+    box.scrollTop = 0;
+  }
+
+  function ensureVisible(el) {
+    var box = P.el.passage; if (!box || !el) return;
+    var top = el.offsetTop, hgt = el.offsetHeight;
+    var st = box.scrollTop, ch = box.clientHeight;
+    if (top < st + 6) box.scrollTop = Math.max(0, top - 10);
+    else if (top + hgt > st + ch - 6) box.scrollTop = top + hgt - ch + 10;
+  }
+
   function updateP() {
     var el = P.el; if (!el) return;
     var u = curUnit();
-    if (!u) { el.char.textContent = ''; return; }
+    if (!u) { if (el.char) el.char.textContent = ''; return; }
     var hint = S.settings.hint;
     var sp = splitPy(u.py);
 
-    el.char.textContent = u.ch || u.py;
-    el.char.style.fontFamily = u.ch ? '' : 'ui-monospace,Menlo,monospace';
-    el.char.style.fontSize = u.ch ? '' : 'clamp(40px,13vw,66px)';
-    el.py.textContent = u.ch ? (hint && sp.ini ? sp.ini + ' + ' + sp.fin : u.py) : '';
-    el.py.style.visibility = u.ch ? 'visible' : 'hidden';
+    if (!P.flow) {
+      el.char.textContent = u.ch || u.py;
+      el.char.style.fontFamily = u.ch ? '' : 'ui-monospace,Menlo,monospace';
+      el.char.style.fontSize = u.ch ? '' : 'clamp(40px,13vw,66px)';
+      el.py.textContent = u.ch ? (hint && sp.ini ? sp.ini + ' + ' + sp.fin : u.py) : '';
+      el.py.style.visibility = u.ch ? 'visible' : 'hidden';
+    } else {
+      el.py.textContent = (hint ? sp.ini + ' + ' + sp.fin : '') + ' ' + u.py;
+      el.py.style.visibility = 'visible';
+      if (P.spans) {
+        if (P.lastIdx === null) {
+          P.spans[0].className = 'c cur';
+          P.lastIdx = 0;
+        } else if (P.lastIdx !== P.idx) {
+          if (P.spans[P.lastIdx]) P.spans[P.lastIdx].className = 'c done';
+          if (P.spans[P.idx]) { P.spans[P.idx].className = 'c cur'; ensureVisible(P.spans[P.idx]); }
+          P.lastIdx = P.idx;
+        }
+      }
+    }
 
     for (var i = 0; i < 2; i++) {
       var s = el['s' + i];
@@ -292,13 +346,15 @@
       if (tk) tk.classList.add('target');
     }
 
-    // 待打内容
-    var up = '', n = Math.min(P.idx + 9, P.items.length);
-    for (var j = P.idx + 1; j < n; j++) {
-      var t = P.items[j].ch || P.items[j].py;
-      up += '<span class="up n' + Math.min(3, j - P.idx) + '">' + h(t) + '</span>';
+    // 待打内容 / 上下文
+    if (!P.flow) {
+      var up = '', n = Math.min(P.idx + 9, P.items.length);
+      for (var j = P.idx + 1; j < n; j++) {
+        var t = P.items[j].ch || P.items[j].py;
+        up += '<span class="up n' + Math.min(3, j - P.idx) + '">' + h(t) + '</span>';
+      }
+      el.upc.innerHTML = up;
     }
-    el.upc.innerHTML = up;
 
     el.cnt.textContent = P.test ? P.charCount + ' 字' : (P.idx + 1) + '/' + P.items.length;
     el.tip.textContent = P.startedAt
@@ -370,9 +426,12 @@
       beep(180, 0.09, 'square');
       var s = P.el['s' + P.pos];
       s.className = 'slot bad';
-      P.el.char.classList.add('flashbad');
+      var curSpan = P.flow && P.spans ? P.spans[P.idx] : null;
+      if (curSpan) curSpan.className = 'c cur bad';
+      else if (P.el.char) { P.el.char.classList.add('flashbad'); }
       setTimeout(function () {
-        P.el.char.classList.remove('flashbad');
+        if (P.el.char) P.el.char.classList.remove('flashbad');
+        if (curSpan) curSpan.className = 'c cur';
         if (!P.done) { P.el['s' + P.pos].className = 'slot cur' + (S.settings.hint ? ' hint' : ''); }
       }, 240);
     }
@@ -534,12 +593,17 @@
       '<li><b>2–6 韵母分区</b>：单韵母 → 复韵母 → 鼻韵母，一组七八个键，练到不看键盘图。</li>' +
       '<li><b>7 长韵母</b>：ia/ian/iao/iang/uan 这些，第二键位置要形成条件反射。</li>' +
       '<li><b>8 零声母</b>：啊 爱 安 昂 儿 这些没有声母的音节，规则见下。</li>' +
-      '<li><b>9–11 实战</b>：单字 → 双字词 → 短句，开始追连贯。</li>' +
-      '<li><b>12 测试</b>：60 秒看真实速度。</li>' +
+      '<li><b>9–10 单字与双字词</b>：真实汉字和词语，一次两键的节奏。</li>' +
+      '<li><b>11–13 短句 → 长句 → 段落</b>：一句比一句长，最后整段打完。</li>' +
+      '<li><b>14 测试</b>：60 秒看真实速度。</li>' +
       '</ul>' +
 
       '<h3>零声母规则</h3>' +
       '<p>没有声母时用「补齐两键」：单字母重复一次 <code>a→aa</code>；两字母照原样 <code>ai→ai</code>、<code>an→an</code>、<code>er→er</code>；三字母用首字母 + 韵母键 <code>ang→ah</code>、<code>eng→eg</code>。</p>' +
+
+      '<h3>长句和段落怎么打</h3>' +
+      '<p>从第 11 关开始，屏幕上不再只显示一个字，而是整段原文：<b>已打完的字变暗，当前字高亮，后面的字正常显示</b>，超过几行会自动滚动。眼睛跟着高亮走，不要回头看，也不要中途停下来校对。</p>' +
+      '<p>卡住的时候允许慢，但尽量不要停：停顿会把节奏打断，而双拼的手感是靠连续输入养出来的。一段打完再看正确率，比逐字纠错有效。</p>' +
 
       '<h3>三条铁律</h3>' +
       '<ul>' +

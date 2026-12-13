@@ -80,6 +80,16 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .up{font-size:15px;color:#3d4a5c;white-space:nowrap}
 .up.n1{color:#6b7c92}.up.n2{color:#55647a}
 .tip{font-size:11.5px;color:#6d7c90;text-align:center;padding:0 16px;line-height:1.5}
+.p-stage.flow{gap:9px;justify-content:center}
+.passage{width:100%;max-height:128px;overflow:hidden;font-size:16.5px;line-height:1.9;
+  text-align:left;padding:0 2px;color:#93a3b8;word-break:break-all}
+.passage .c{transition:color .1s,background .1s}
+.passage .c.done{color:#3d4a5c}
+.passage .c.cur{color:#fff;background:#2f6fd8;border-radius:3px;box-shadow:0 0 0 2px #2f6fd8}
+.passage .c.bad{color:#fff;background:#e04c5f;box-shadow:0 0 0 2px #e04c5f}
+.passage .punct{color:#5b6878}
+.passage .gap{display:inline-block;width:5px}
+.p-stage.flow .py{font-size:20px;color:#b9c6d6}
 .p-testtime{font-variant-numeric:tabular-nums;color:#e8b23a;font-weight:700}
 
 /* ---------- 键盘 ---------- */
@@ -160,6 +170,9 @@ table.ft td.k{text-align:right;color:#5b9dff;font-weight:700;font-family:ui-mono
 /* 横屏 / 矮屏：压缩纵向空间，保证键盘不被挤出 */
 @media (max-height:480px){
   .p-top{padding:6px 12px 4px}
+  .p-stage.flow{gap:4px}
+  .passage{max-height:72px;font-size:14px;line-height:1.7}
+  .p-stage.flow .py{font-size:15px}
   .p-stats{padding:6px 12px}
   .stat b{font-size:15px}
   .p-stage{gap:6px}

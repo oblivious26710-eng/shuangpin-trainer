@@ -15,7 +15,7 @@ const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles:
 console.log('\n[首页]');
 ok(!!doc.querySelector('.bar h1'), '标题存在');
 const cards = [...doc.querySelectorAll('[data-lv]')];
-ok(cards.length === 12, '关卡卡片 11+测试 (实际 ' + cards.length + ')');
+ok(cards.length === window.DATA.levels.length + 1, '关卡卡片数 = 关卡+测试 (实际 ' + cards.length + ')');
 ok(!cards[0].classList.contains('locked'), '第 1 关默认解锁');
 ok(cards[1].classList.contains('locked'), '第 2 关默认锁定');
 ok(doc.body.textContent.includes('累计练字'), '总览卡存在');
@@ -85,6 +85,41 @@ click(doc.getElementById('hintbtn'));
 ok(/[a-z]/.test(doc.getElementById('s0').textContent), '打开提示后槽位显示字母');
 for (const u of D.levels[1].items) for (const ch of u.code) press(ch);
 ok(!!doc.querySelector('.res'), '第 2 关结算出现');
+
+/* ---------- 长句/段落（流水模式） ---------- */
+console.log('\n[长句/段落]');
+{
+  const passed = {};
+  for (const l of window.DATA.levels) passed[l.id] = true;
+  delete passed.d4; delete passed.d5; delete passed.d6;
+  const dom2 = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',
+    beforeParse(w) { w.localStorage.setItem('sp_xiaohe_v1', JSON.stringify({ best: {}, passed, settings: { hint: true, labels: true, sound: false }, totalChars: 0, totalMs: 0, testBest: 0 })); },
+  });
+  const w2 = dom2.window, d2 = w2.document;
+  const press2 = (k) => w2.document.dispatchEvent(new w2.KeyboardEvent('keydown', { key: k }));
+  const lv = w2.DATA.levels.find((x) => x.id === 'd4');
+  d2.querySelector('[data-lv="d4"]').dispatchEvent(new w2.MouseEvent('click', { bubbles: true }));
+  ok(!!d2.getElementById('passage'), '段落视图已渲染');
+  ok(!d2.getElementById('char'), '流水模式不再显示单个大字');
+  const spans = [...d2.querySelectorAll('.passage .c')];
+  ok(spans.length === lv.items.length, '文本流汉字数 = 练习单元数 (' + spans.length + '/' + lv.items.length + ')');
+  ok(d2.querySelectorAll('.passage .punct').length > 0, '标点也保留显示');
+  ok(spans[0].className.includes('cur'), '第一个字高亮');
+  ok(d2.querySelector('.passage').textContent.includes('每天'), '正文正确');
+
+  // 打 10 个字，检查高亮推进
+  for (let i = 0; i < 10; i++) for (const ch of lv.items[i].code) press2(ch);
+  const spansAfter = [...d2.querySelectorAll('.passage .c')];
+  ok(spansAfter[9].className.includes('done'), '已打的字变暗');
+  ok(spansAfter[10].className.includes('cur'), '高亮推进到第 11 个字');
+  ok(d2.getElementById('cnt').textContent === '11/' + lv.items.length, '计数正确');
+
+  // 打完整段
+  for (let i = 10; i < lv.items.length; i++) for (const ch of lv.items[i].code) press2(ch);
+  ok(!!d2.querySelector('.res'), '段落关结算出现');
+  ok(d2.body.textContent.includes('通关'), '段落关判定通关');
+}
 
 console.log(fails ? `\n有 ${fails} 项失败` : '\n全部通过');
 process.exit(fails ? 1 : 0);
