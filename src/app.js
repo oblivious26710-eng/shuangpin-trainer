@@ -316,7 +316,7 @@
       el.py.textContent = u.ch ? (hint && sp.ini ? sp.ini + ' + ' + sp.fin : u.py) : '';
       el.py.style.visibility = u.ch ? 'visible' : 'hidden';
     } else {
-      el.py.textContent = (hint ? sp.ini + ' + ' + sp.fin : '') + ' ' + u.py;
+      el.py.textContent = hint ? (sp.ini ? sp.ini + ' + ' + sp.fin : sp.fin) : u.py;
       el.py.style.visibility = 'visible';
       if (P.spans) {
         if (P.lastIdx === null) {
