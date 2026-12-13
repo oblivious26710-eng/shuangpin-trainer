@@ -166,6 +166,24 @@ table.ft td.k{text-align:right;color:#5b9dff;font-weight:700;font-family:ui-mono
   font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:99;white-space:nowrap}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .lockhint{font-size:12px;color:#7f8b9c;text-align:center;padding:12px}
+
+/* 横屏 / 矮屏：压缩纵向空间，保证键盘不被挤出 */
+@media (max-height:480px){
+  .p-top{padding:6px 12px 4px}
+  .p-stats{padding:6px 12px}
+  .stat b{font-size:15px}
+  .p-stage{gap:6px}
+  .char{font-size:clamp(30px,10vh,56px)}
+  .py{font-size:15px}
+  .slot{width:38px;height:38px;font-size:19px;border-radius:9px}
+  .upcoming{height:22px}
+  .tip{display:none}
+  .k{height:38px;font-size:15px}
+  .k small{font-size:8px}
+  .bar{padding:8px 14px 4px}
+  .overview{margin:2px 0 10px}
+  .ov{padding:7px 6px}
+}
 </style>
 </head>
 <body>
@@ -475,7 +493,7 @@ table.ft td.k{text-align:right;color:#5b9dff;font-weight:700;font-family:ui-mono
 
     el.cnt.textContent = P.test ? P.charCount + ' 字' : (P.idx + 1) + '/' + P.items.length;
     el.tip.textContent = P.startedAt
-      ? (hint ? (u.ch ? u.py + ' · ' + sp.ini + '+' + sp.fin + ' → ' + u.code.toUpperCase() : '这一段 ' + u.code.toUpperCase()) : '正确优先，别抢速度')
+      ? (hint ? (u.ch ? u.py + ' · ' + sp.ini + '+' + sp.fin + ' → ' + u.code.toUpperCase() : '韵母 ' + sp.fin + ' → ' + u.code[1].toUpperCase()) : '正确优先，别抢速度')
       : P.desc;
     el.pg.style.width = P.test
       ? ((60 - P.timeLeft) / 60 * 100) + '%'

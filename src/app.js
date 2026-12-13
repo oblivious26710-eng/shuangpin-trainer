@@ -302,7 +302,7 @@
 
     el.cnt.textContent = P.test ? P.charCount + ' 字' : (P.idx + 1) + '/' + P.items.length;
     el.tip.textContent = P.startedAt
-      ? (hint ? (u.ch ? u.py + ' · ' + sp.ini + '+' + sp.fin + ' → ' + u.code.toUpperCase() : '这一段 ' + u.code.toUpperCase()) : '正确优先，别抢速度')
+      ? (hint ? (u.ch ? u.py + ' · ' + sp.ini + '+' + sp.fin + ' → ' + u.code.toUpperCase() : '韵母 ' + sp.fin + ' → ' + u.code[1].toUpperCase()) : '正确优先，别抢速度')
       : P.desc;
     el.pg.style.width = P.test
       ? ((60 - P.timeLeft) / 60 * 100) + '%'
